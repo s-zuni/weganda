@@ -3,7 +3,8 @@ from typing import Iterable, List, Optional
 from config import Config
 from .alio_crawler import AlioCrawler
 from .base_crawler import BaseCrawler
-from .models import RawJobPosting
+from .nurselink_crawler import NurseLinkCrawler
+from .models import RawJobPosting, today_kst
 
 __all__ = ["HospitalCrawler", "RawJobPosting", "FALLBACK_JOB_POSTS"]
 
@@ -55,6 +56,7 @@ class HospitalCrawler(BaseCrawler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.alio = AlioCrawler()
+        self.nurselink = NurseLinkCrawler()
 
     @staticmethod
     def _rank(job: RawJobPosting):
@@ -62,6 +64,19 @@ class HospitalCrawler(BaseCrawler):
         # ('비정규직'에도 '정규직'이 포함되므로 쉼표로 분리해 정확히 일치하는지 확인)
         is_regular = "정규직" in [t.strip() for t in job.hire_type.split(",")]
         return (0 if is_regular else 1, job.days_left if job.days_left is not None else 9999)
+
+    def fetch_digest_job(self) -> Optional[RawJobPosting]:
+        """널스링크 채용달력의 주요 대학병원·공공병원 공고를 '마감일별 묶음' 1건으로 돌려준다. 없거나 실패하면 None."""
+        if not Config.NURSELINK_ENABLED:
+            return None
+        try:
+            from pipeline.job_digest import build_digest, to_job  # 순환 import 방지를 위해 지연 import
+
+            digest = build_digest(self.nurselink.fetch_listings(), today_kst())
+            return to_job(digest) if digest else None
+        except Exception as e:
+            print(f"[크롤러] 널스링크 묶음 생성 실패 → 잡알리오로 대체: {type(e).__name__}: {e}")
+            return None
 
     def fetch_latest_jobs(
         self,

@@ -110,6 +110,9 @@ class Config:
     DRY_RUN: bool = _env_bool("DRY_RUN", True)
     ALLOW_MOCK_JOBS: bool = _env_bool("ALLOW_MOCK_JOBS", False)
     MAX_POSTS_PER_DAY: int = _env_int("MAX_POSTS_PER_DAY", 3)
+    NURSELINK_ENABLED: bool = _env_bool("NURSELINK_ENABLED", True)  # 채용공고를 널스링크 채용달력(마감일별 묶음)에서 수집
+    FUN_CONTENT_ENABLED: bool = _env_bool("FUN_CONTENT_ENABLED", True)  # 사주 궁합·MBTI 등 바이럴 재미 콘텐츠 혼합
+    FUN_CONTENT_EVERY_N: int = _env_int("FUN_CONTENT_EVERY_N", 5)       # 쓰레드 슬롯 N개당 1개 (5 = 20%)
     JOB_MIN_DDAY: int = _env_int("JOB_MIN_DDAY", 2)  # 마감 N일 미만 공고는 추천 제외
     INSIGHTS_ENABLED: bool = _env_bool("INSIGHTS_ENABLED", True)        # 발행 24h/72h 후 성과 수집·주간 리포트
     EXPERIMENTS_ENABLED: bool = _env_bool("EXPERIMENTS_ENABLED", True)  # pipeline/optimizer.py의 A/B 실험 배정

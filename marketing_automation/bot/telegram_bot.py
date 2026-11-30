@@ -17,15 +17,17 @@ from crawlers.models import RawJobPosting
 from pipeline.content_planner import ContentPlanner, ContentPackage
 from pipeline.card_renderer import CardRenderer
 from pipeline.content_calendar import CalendarEntry, ContentCalendar
-from pipeline.content_pillars import PILLAR_JOB
+from pipeline.content_pillars import PILLAR_FUN, PILLAR_JOB, is_fun_slot
 from pipeline.job_extractor import ExtractionError, JobExtractor, find_urls
 from pipeline.media_host import MediaHost, MediaUploadError
+from pipeline.job_digest import from_job, render_threads_post
 from pipeline.quality_gate import GateResult, check_texts
 from pipeline.threads_viral_engine import (
     SLOT_LABELS,
     THREADS_SLOTS,
     ThreadsViralEngine,
     ViralThreadResult,
+    build_weganda_cta,
 )
 from pipeline.publishers.community_publisher import CommunityPublisher
 from pipeline.publishers.instagram_publisher import InstagramPublisher
@@ -151,36 +153,48 @@ class TelegramApprovalBot:
         label = SLOT_LABELS.get(slot, slot)
         print(f"[Threads 스케줄러] {label} 바이럴 타래 생성 시작...")
 
-        # 월간 콘텐츠 캘린더에 오늘 슬롯 주제가 있으면 그 주제로 쓴다 (없으면 기존 생성 로직)
-        plan = self._pick_calendar_entry(today, slot)
+        # 슬롯 5개당 1개(20%)는 사주 궁합·MBTI 같은 재미(바이럴) 콘텐츠. 이 슬롯의 캘린더 주제는 건너뛰며,
+        # 캘린더는 '밀린 항목을 이어서 쓰는' 방식이라 다음 슬롯에서 그대로 발행된다.
+        fun_due = Config.FUN_CONTENT_ENABLED and is_fun_slot(today, slot, Config.FUN_CONTENT_EVERY_N)
 
-        jobs: List[RawJobPosting] = []
-        if slot == "morning" and plan is None:
-            try:
-                jobs = self.crawler.fetch_latest_jobs(limit=3, exclude_ids=self.storage.handled_job_ids())
-            except Exception as e:
-                print(f"[Threads 스케줄러] 아침 공고 조회 경고: {e}")
+        # 월간 콘텐츠 캘린더에 오늘 슬롯 주제가 있으면 그 주제로 쓴다 (없으면 기존 생성 로직)
+        plan = None if fun_due else self._pick_calendar_entry(today, slot)
 
         with_cta = slot == self.storage.pick_daily_cta_slot(today)
+
+        viral_res: Optional[ViralThreadResult] = None
+        jobs: List[RawJobPosting] = []
+        if slot == "morning" and plan is None and not fun_due:
+            # 채용 소재가 필요한 아침 슬롯: 널스링크 채용달력(마감일별 묶음)을 우선 사용하고, 없으면 잡알리오 공고로 생성
+            viral_res = self._digest_thread_result(slot, with_cta)
+            if viral_res is None:
+                try:
+                    jobs = self.crawler.fetch_latest_jobs(limit=3, exclude_ids=self.storage.handled_job_ids())
+                except Exception as e:
+                    print(f"[Threads 스케줄러] 아침 공고 조회 경고: {e}")
+
         recent = self.storage.get_recent_threads_posts()
 
-        try:
-            viral_res = self.viral_engine.generate_for_slot(
-                slot=slot,
-                jobs=jobs,
-                recent_posts=recent,
-                with_cta=with_cta,
-                choice=self.analytics.choose_for_slot(slot, has_jobs=bool(jobs)),
-                plan=plan,
-            )
-        except Exception as e:
-            self.storage.update_threads_slot(today, slot, "FAILED")
-            self.send_message(
-                self.admin_id,
-                f"❌ [Threads {label}] 글 생성 실패: {redact_secrets(e)}\n"
-                f"(당일 최대 {Config.MAX_RETRY_ATTEMPTS}회까지 자동 재시도)",
-            )
-            return
+        if viral_res is None:
+            try:
+                viral_res = self.viral_engine.generate_for_slot(
+                    slot=slot,
+                    jobs=jobs,
+                    recent_posts=recent,
+                    with_cta=with_cta,
+                    choice=self.analytics.choose_for_slot(
+                        slot, has_jobs=bool(jobs), force_pillar=PILLAR_FUN if fun_due else None
+                    ),
+                    plan=plan,
+                )
+            except Exception as e:
+                self.storage.update_threads_slot(today, slot, "FAILED")
+                self.send_message(
+                    self.admin_id,
+                    f"❌ [Threads {label}] 글 생성 실패: {redact_secrets(e)}\n"
+                    f"(당일 최대 {Config.MAX_RETRY_ATTEMPTS}회까지 자동 재시도)",
+                )
+                return
 
         preview_block = "\n\n".join(
             f"[{'본문' if i == 0 else f'답글 {i}'} ({len(p)}자)]\n{p}"
@@ -190,6 +204,8 @@ class TelegramApprovalBot:
         calendar_note = (
             f"📅 캘린더 #{viral_res.calendar_seq}: {viral_res.calendar_title}\n" if viral_res.calendar_title else ""
         )
+        if fun_due:
+            calendar_note = "🎲 바이럴 재미 콘텐츠 슬롯 (사주·MBTI)\n"
 
         review_note = (
             "\n⚠️ 품질 게이트: 사람 확인 필요\n" + "\n".join(f"  - {r}" for r in viral_res.review_reasons) + "\n"
@@ -231,6 +247,39 @@ class TelegramApprovalBot:
 
         # 승인 없이 즉시 무인 게시
         self._publish_viral_thread(today, slot, viral_res)
+
+    def _digest_thread_result(self, slot: str, with_cta: bool) -> Optional[ViralThreadResult]:
+        """널스링크 마감일별 채용 캘린더를 쓰레드 본문으로 만든다. 어떤 오류도 발행을 막지 않도록 None으로 대체한다."""
+        try:
+            job = self.crawler.fetch_digest_job()
+            digest = from_job(job) if job else None
+            if digest is None:
+                return None
+            post = render_threads_post(digest)
+            gate = check_texts([post])  # 병원·과 이름('진단검사의학과' 등)이 의료 표현으로 오탐되지 않도록 채용 문구용 검사 사용
+            if gate.blocked:
+                print(f"[Threads 채용 캘린더] 품질 게이트 차단 → 기존 생성 로직으로 대체: {gate.reasons}")
+                return None
+            posts = [post]
+            cta = build_weganda_cta(slot) if with_cta else None
+            if cta:
+                posts.append(cta.text)
+            return ViralThreadResult(
+                slot=slot,
+                category="채용 마감 캘린더",
+                topic_tag="간호사채용",
+                hook_used="job_digest",
+                posts=posts,
+                has_cta=with_cta,
+                needs_review=gate.needs_review,
+                review_reasons=gate.reasons,
+                pillar=PILLAR_JOB,
+                format_id="job_digest",
+                cta_variant=cta.variant_id if cta else "",
+            )
+        except Exception as e:
+            print(f"[Threads 채용 캘린더] 생성 오류 → 기존 생성 로직으로 대체: {type(e).__name__}: {redact_secrets(e)}")
+            return None
 
     def _pick_calendar_entry(self, today: str, slot: str) -> Optional[CalendarEntry]:
         """캘린더에서 오늘 슬롯의 아직 안 올린 주제를 고른다. 어떤 오류도 발행을 막지 않도록 None으로 대체한다."""
@@ -373,6 +422,12 @@ class TelegramApprovalBot:
         if not self.instagram_pub.is_configured():
             return
         err = self.instagram_pub.check_token()
+        if not err and self.instagram_pub.corrected_from:
+            err = (
+                f"INSTAGRAM_ACCOUNT_ID({self.instagram_pub.corrected_from})가 토큰의 계정과 달라 "
+                f"{self.instagram_pub.account_id}로 자동 보정해 동작 중입니다. "
+                "GitHub Secrets의 INSTAGRAM_ACCOUNT_ID를 이 값으로 고쳐 주세요."
+            )
         if not err:
             return
         today = datetime.now(ZoneInfo(Config.TIMEZONE)).strftime("%Y-%m-%d")
@@ -390,7 +445,12 @@ class TelegramApprovalBot:
         반환값: 재시도가 필요 없으면 True(성공·발행할 공고 없음·승인 대기), 발행에 실패해 재시도가 필요하면 False.
         """
         print("[텔레그램 봇] 오늘자 간호사 공채 추천 공고 수집 시작...")
-        jobs = self.crawler.fetch_latest_jobs(limit=1, exclude_ids=self.storage.handled_job_ids())
+        handled = self.storage.handled_job_ids()
+        digest_job = self.crawler.fetch_digest_job()  # 널스링크 채용달력(마감일별 묶음) 우선, 없으면 잡알리오
+        if digest_job and digest_job.source_id in handled:
+            print("[텔레그램 봇] 오늘의 채용 마감 캘린더는 이미 처리되었습니다.")
+            return True
+        jobs = [digest_job] if digest_job else self.crawler.fetch_latest_jobs(limit=1, exclude_ids=handled)
         if not jobs:
             self.send_message(
                 self.admin_id,
@@ -400,7 +460,7 @@ class TelegramApprovalBot:
             return True
 
         job = jobs[0]
-        origin = "🤖 잡알리오 자동 수집" if job.source == "alio" else "🤖 자동 수집"
+        origin = {"alio": "🤖 잡알리오 자동 수집", "nurselink": "🤖 널스링크 채용달력 자동 수집"}.get(job.source, "🤖 자동 수집")
 
         if Config.DAILY_AUTO_PUBLISH and not force_manual:
             return self._auto_publish_job(job, origin=origin)

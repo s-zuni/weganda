@@ -11,11 +11,11 @@ from pipeline.utm import build_tracking_url, slugify
 
 class Pillars(unittest.TestCase):
     def test_catalog_is_consistent(self):
-        ids = [f.id for f in cp.FORMATS]
+        ids = [f.id for f in (*cp.FORMATS, *cp.FUN_FORMATS)]
         self.assertEqual(len(ids), len(set(ids)), "format id 중복")
         for slot in ("morning", "afternoon", "evening"):
             self.assertGreaterEqual(len(cp.formats_for_slot(slot, True)), 6, slot)
-        self.assertEqual({f.pillar for f in cp.FORMATS}, set(cp.PILLAR_TARGET_SHARE))
+        self.assertEqual({f.pillar for f in (*cp.FORMATS, *cp.FUN_FORMATS)}, set(cp.PILLAR_TARGET_SHARE))
         self.assertEqual(sum(cp.PILLAR_TARGET_SHARE.values()), 100)
         self.assertTrue(all(f.closing in cp.CLOSING_STYLES for f in cp.FORMATS))
         self.assertTrue({"contrarian", "symptom_checklist"} <= {h.id for h in cp.HOOKS})

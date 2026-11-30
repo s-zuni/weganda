@@ -10,6 +10,7 @@ from pipeline.content_planner import ContentPackage
 from pipeline.threads_viral_engine import THREADS_SLOTS
 
 DB_PATH = Config.DATA_DIR / "state.db"
+METRIC_GONE_PREFIX = "metric_gone:"  # 삭제/접근 불가로 성과 수집에서 제외한 게시물 표시
 
 
 class Storage:
@@ -373,14 +374,26 @@ class Storage:
                 (r[0], r[1])
                 for r in self.conn.execute("SELECT post_key, obs_window FROM content_metrics").fetchall()
             }
+            gone = {
+                r[0][len(METRIC_GONE_PREFIX):]
+                for r in self.conn.execute(
+                    "SELECT key FROM bot_settings WHERE key LIKE ?", (METRIC_GONE_PREFIX + "%",)
+                ).fetchall()
+            }
         targets: List[Dict[str, str]] = []
         for post_key, channel, external_id, published_ts in posts:
+            if post_key in gone:
+                continue
             window = "d3" if now_ts - published_ts >= 3 * day else "d1"
             if (post_key, window) not in done:
                 targets.append({"post_key": post_key, "channel": channel, "external_id": external_id, "window": window})
             if len(targets) >= limit:
                 break
         return targets
+
+    def mark_metric_unavailable(self, post_key: str) -> None:
+        """삭제/접근 불가 게시물을 성과 수집 대상에서 영구 제외한다(매일 같은 오류가 반복되는 것을 막는다)."""
+        self.set_setting(METRIC_GONE_PREFIX + post_key, "1")
 
     def save_metrics(self, post_key: str, window: str, metrics: Dict[str, float], now_ts: Optional[int] = None) -> None:
         with self._lock, self.conn:

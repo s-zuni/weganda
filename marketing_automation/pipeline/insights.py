@@ -22,6 +22,7 @@ class FetchResult:
     metrics: Dict[str, float] = field(default_factory=dict)
     error: str = ""
     fatal: bool = False  # True면 권한/토큰 문제 — 이번 수집 라운드에서 해당 채널을 더 시도하지 않는다
+    gone: bool = False  # True면 게시물 자체가 삭제/접근 불가 — 채널 전체 문제가 아니므로 그 게시물만 건너뛴다
 
 
 def parse_insights_payload(payload: Any) -> Dict[str, float]:
@@ -44,16 +45,24 @@ def parse_insights_payload(payload: Any) -> Dict[str, float]:
     return out
 
 
-def classify_error(res: requests.Response) -> Tuple[str, bool]:
-    """(사람이 읽을 메시지, 치명적 여부). 응답 본문이 JSON이 아니어도 안전하다."""
+def is_missing_object(code: Any, subcode: Any) -> bool:
+    """Graph/Threads API의 '객체가 없거나 접근 불가'(code 100 / subcode 33).
+    메시지에 'missing permissions'가 들어 있지만, 같은 토큰으로 다른 게시물은 조회되므로 삭제된 게시물이 대부분이다."""
+    return code == 100 and subcode == 33
+
+
+def classify_error(res: requests.Response) -> Tuple[str, bool, bool]:
+    """(사람이 읽을 메시지, 채널 전체를 막는 치명적 오류 여부, 게시물만 사라진 오류 여부). 본문이 JSON이 아니어도 안전하다."""
     try:
         err = res.json().get("error", {})
     except ValueError:
-        return redact_secrets(f"HTTP {res.status_code}: {res.text[:160]}"), False
+        return redact_secrets(f"HTTP {res.status_code}: {res.text[:160]}"), False, False
     code = err.get("code")
     message = str(err.get("message", res.text[:160]))
-    fatal = code in _FATAL_CODES or "permission" in message.lower()
-    return redact_secrets(f"[{code}] {message}")[:300], fatal
+    gone = is_missing_object(code, err.get("error_subcode"))
+    # 'permission' 문자열만으로 치명 판정하면 삭제된 게시물 하나가 채널 전체 수집을 막는다 → gone은 제외
+    fatal = not gone and (code in _FATAL_CODES or "permission" in message.lower())
+    return redact_secrets(f"[{code}] {message}")[:300], fatal, gone
 
 
 def fetch_insights(
@@ -69,8 +78,8 @@ def fetch_insights(
     except requests.RequestException as e:
         return FetchResult(False, error=redact_secrets(e))
     if not res.ok:
-        message, fatal = classify_error(res)
-        return FetchResult(False, error=message, fatal=fatal)
+        message, fatal, gone = classify_error(res)
+        return FetchResult(False, error=message, fatal=fatal, gone=gone)
     try:
         metrics = parse_insights_payload(res.json())
     except ValueError:
