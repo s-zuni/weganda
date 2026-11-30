@@ -5,7 +5,7 @@
 """
 import time
 from datetime import datetime
-from typing import Callable
+from typing import Callable, Optional
 from zoneinfo import ZoneInfo
 
 from bot.storage import Storage
@@ -42,14 +42,15 @@ class AnalyticsService:
         self.clock = clock
 
     # ------------------------------------------------------------------ 콘텐츠 선택
-    def choose_for_slot(self, slot: str, has_jobs: bool) -> SlotChoice:
+    def choose_for_slot(self, slot: str, has_jobs: bool, force_pillar: Optional[str] = None) -> SlotChoice:
         """최근 이력·성과 가중치·진행 중 실험을 반영해 포맷/후킹을 고른다. 집계 오류 시 이력 없이 무작위로 고른다."""
         try:
             now = int(self.clock())
             recent = self.storage.recent_content_meta("threads", limit=30)
             rows = self.storage.posts_with_metrics(WINDOW, now - LOOKBACK_DAYS * DAY, channel="threads")
             format_weights, hook_weights = performance_weights_for(rows)
-            experiment = active_experiment("hook", Config.EXPERIMENTS_ENABLED)
+            # 재미 콘텐츠는 별도 필러라 후킹 A/B 실험 집계(채용·커리어 글 기준)에 섞지 않는다
+            experiment = None if force_pillar else active_experiment("hook", Config.EXPERIMENTS_ENABLED)
             counts = self.storage.experiment_counts(experiment.id, slot) if experiment else None
             return make_choice(
                 slot, has_jobs,
@@ -58,10 +59,11 @@ class AnalyticsService:
                 hook_weights=hook_weights,
                 experiment=experiment,
                 experiment_counts=counts,
+                force_pillar=force_pillar,
             )
         except Exception as e:
             print(f"[분석 서비스] 선택 정보 집계 실패 → 이력 없이 선택: {type(e).__name__}: {redact_secrets(e)}")
-            return make_choice(slot, has_jobs)
+            return make_choice(slot, has_jobs, force_pillar=force_pillar)
 
     # ------------------------------------------------------------------ 성과 수집
     def _fetch(self, channel: str, external_id: str) -> FetchResult:
@@ -107,6 +109,13 @@ class AnalyticsService:
                 print(f"[성과 수집] {target['post_key']} 예외: {type(e).__name__}: {redact_secrets(e)}")
                 continue
             print(f"[성과 수집] {target['post_key']} 실패: {result.error}")
+            if result.gone:
+                # 삭제됐거나 접근할 수 없는 게시물 — 같은 채널의 다른 게시물은 정상이므로 채널을 막지 않고 이 글만 제외한다
+                try:
+                    self.storage.mark_metric_unavailable(target["post_key"])
+                except Exception as e:
+                    print(f"[성과 수집] 제외 표시 실패: {type(e).__name__}: {redact_secrets(e)}")
+                continue
             if result.fatal:
                 blocked.add(channel)
                 self._alert_once_per_day(channel, result.error)

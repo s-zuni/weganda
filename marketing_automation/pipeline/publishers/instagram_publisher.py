@@ -22,6 +22,7 @@ class InstagramPublisher:
         self.account_id = Config.INSTAGRAM_ACCOUNT_ID
         self.access_token = Config.INSTAGRAM_ACCESS_TOKEN
         self.version = Config.INSTAGRAM_GRAPH_VERSION
+        self.corrected_from = ""  # 설정된 계정 ID가 토큰과 맞지 않아 자동 보정했다면 원래(잘못된) ID
 
     def is_configured(self) -> bool:
         return bool(self.account_id and not is_placeholder(self.access_token))
@@ -52,11 +53,31 @@ class InstagramPublisher:
             print(f"[인스타그램] 계정 ID 자동 확인 중 알림: {redact_secrets(e)}")
         return self.account_id
 
-    def check_token(self, account_id: Optional[str] = None) -> Optional[str]:
-        """문제가 없으면 None, 있으면 원인/해결책 한글 메시지."""
+    def _discover_account_id(self) -> str:
+        """토큰이 실제로 접근할 수 있는 인스타그램 비즈니스 계정 ID를 debug_token으로 찾는다(후보가 정확히 1개일 때만)."""
+        if not Config.FB_APP_ID or not Config.FB_APP_SECRET:
+            return ""
         try:
             res = requests.get(
-                self._graph(account_id or self.account_id),
+                self._graph("debug_token"),
+                params={"input_token": self.access_token, "access_token": f"{Config.FB_APP_ID}|{Config.FB_APP_SECRET}"},
+                timeout=10,
+            )
+            if not res.ok:
+                return ""
+            scopes = res.json().get("data", {}).get("granular_scopes", [])
+        except (requests.RequestException, ValueError) as e:
+            print(f"[인스타그램] 계정 ID 탐색 실패: {redact_secrets(e)}")
+            return ""
+        ids = next((s.get("target_ids", []) for s in scopes if s.get("scope") == "instagram_basic"), [])
+        return str(ids[0]) if len(ids) == 1 else ""
+
+    def check_token(self, account_id: Optional[str] = None) -> Optional[str]:
+        """문제가 없으면 None, 있으면 원인/해결책 한글 메시지."""
+        target = account_id or self.account_id
+        try:
+            res = requests.get(
+                self._graph(target),
                 params={"fields": "id,username", "access_token": self.access_token},
                 timeout=15,
             )
@@ -69,6 +90,24 @@ class InstagramPublisher:
         except ValueError:
             err = {}
         msg = err.get("message", res.text[:200])
+        if err.get("code") == 100:
+            # 'Object ... does not exist ... missing permissions': 토큰은 유효하지만 이 계정 ID에 접근 권한이 없다
+            # → 보통 INSTAGRAM_ACCOUNT_ID(시크릿)가 토큰이 연결된 계정과 다른 값이다. 토큰이 접근 가능한 계정으로 자동 보정한다.
+            found = self._discover_account_id()
+            if found and found != target:
+                probe = requests.get(
+                    self._graph(found),
+                    params={"fields": "id", "access_token": self.access_token},
+                    timeout=15,
+                )
+                if probe.ok:
+                    self.corrected_from, self.account_id = target, found
+                    return None
+            return (
+                f"Instagram 계정 ID({target})에 이 토큰으로 접근할 수 없습니다: {msg} → "
+                "INSTAGRAM_ACCOUNT_ID가 INSTAGRAM_ACCESS_TOKEN을 발급한 계정과 같은 값인지 확인하세요 "
+                "(scripts/ig_token_setup.py를 다시 실행하면 둘을 함께 갱신합니다)."
+            )
         if err.get("code") in (190, 102) or "expired" in msg.lower():
             return f"Instagram 액세스 토큰이 만료/무효 상태입니다: {msg} → 토큰을 재발급해 .env의 INSTAGRAM_ACCESS_TOKEN을 갱신하세요."
         return f"Instagram 토큰/계정 점검 실패: {msg}"
@@ -127,6 +166,8 @@ class InstagramPublisher:
         token_error = self.check_token(account_id)
         if token_error:
             return {"success": False, "error": token_error}
+        if self.corrected_from:
+            account_id = self.account_id  # 점검 중 토큰에 맞는 계정으로 보정됨
 
         try:
             children_ids: List[str] = []

@@ -77,6 +77,71 @@ EVENING: Sequence[str] = (
     ),
 )
 
+
+# 재미(바이럴) 콘텐츠 폴백: LLM이 실패해도 사주·MBTI 슬롯이 일반 글로 바뀌지 않도록 둔다. 문구를 바꿀 때는 게이트 통과 여부를 함께 확인할 것.
+FUN: Sequence[str] = (
+    (
+        "MBTI별 간호사 특징 (재미로만 보세요)\n"
+        "\n"
+        "병동에 꼭 한 명씩 있는 그 유형\n"
+        "\n"
+        "1. ISTJ\n"
+        ": 인계장이 칼각이라 뭘 물어봐도 바로 대답 나옴\n"
+        "\n"
+        "2. ENFP\n"
+        ": 신규 때 분위기 메이커, 나이트 새벽 3시에도 텐션 유지\n"
+        "\n"
+        "3. INFJ\n"
+        ": 환자 얘기 끝까지 들어주다가 퇴근이 늦어지는 타입\n"
+        "\n"
+        "4. ESTP\n"
+        ": 응급 상황에서 제일 침착하게 움직이는 행동파\n"
+        "\n"
+        "댓글로 내 MBTI 남겨주세요\n"
+        "어울리는 듀티 유형 하나씩 붙여드림"
+    ),
+    (
+        "간호사끼리 사주 궁합 (재미로 보는 거예요)\n"
+        "\n"
+        "오행으로 보는 병동 관계 한 줄 요약\n"
+        "\n"
+        "1. 목(木) × 화(火)\n"
+        ": 아이디어 던지면 바로 실행하는 최강 팀워크\n"
+        "\n"
+        "2. 화(火) × 금(金)\n"
+        ": 처음엔 부딪히는데 일 끝나면 제일 든든한 사이\n"
+        "\n"
+        "3. 토(土) × 수(水)\n"
+        ": 말은 적은데 인계는 제일 깔끔하게 맞아떨어짐\n"
+        "\n"
+        "4. 금(金) × 수(水)\n"
+        ": 프리셉터와 신규로 만나면 서로 배우는 게 많은 조합\n"
+        "\n"
+        "내 오행이 뭔지 댓글로 남기면\n"
+        "같이 근무하면 좋은 오행 알려드림"
+    ),
+    (
+        "띠별 병동 포지션 (재미로만 봐주세요)\n"
+        "\n"
+        "우리 병동에도 이런 사람 꼭 있음\n"
+        "\n"
+        "1. 쥐띠\n"
+        ": 인계 때 놓친 거 제일 먼저 짚어주는 눈썰미\n"
+        "\n"
+        "2. 소띠\n"
+        ": 바쁜 날도 묵묵히 제 속도로 끝까지 해내는 에이스\n"
+        "\n"
+        "3. 호랑이띠\n"
+        ": 응급 콜 울리면 제일 먼저 달려가는 해결사\n"
+        "\n"
+        "4. 토끼띠\n"
+        ": 나이트에 간식 풀어서 병동 분위기 살리는 요정\n"
+        "\n"
+        "댓글로 내 띠 남겨주세요\n"
+        "어떤 포지션인지 한 줄로 붙여드림"
+    ),
+)
+
 _POOLS = {"afternoon": AFTERNOON, "evening": EVENING}
 
 
@@ -114,3 +179,11 @@ def pick_fallback(
     recent_firsts = [r.split("\n", 1)[0] for r in recent_posts if r]
     fresh = [p for p in pool if p.split("\n", 1)[0] not in recent_firsts]
     return rng.choice(fresh or list(pool))
+
+
+def pick_fun_fallback(recent_posts: Sequence[str] = (), rng: Optional[random.Random] = None) -> str:
+    """재미 콘텐츠 내장 글 중 최근에 발행하지 않은 것을 고른다."""
+    rng = rng or random.Random()
+    recent_firsts = [r.split("\n", 1)[0] for r in recent_posts if r]
+    fresh = [p for p in FUN if p.split("\n", 1)[0] not in recent_firsts]
+    return rng.choice(fresh or list(FUN))

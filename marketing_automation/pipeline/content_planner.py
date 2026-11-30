@@ -56,6 +56,14 @@ class ContentPlanner:
     """
 
     def plan_job_package(self, job: RawJobPosting) -> ContentPackage:
+        # 널스링크 '마감일별 채용 캘린더'는 LLM 없이 원본 값을 그대로 옮겨 만든다 (사실 오류 방지)
+        if job.source == "nurselink":
+            from pipeline.job_digest import build_package, from_job  # 순환 import 방지를 위해 지연 import
+
+            digest = from_job(job)
+            if digest:
+                return build_package(digest)
+
         # OpenAI API 키가 정상 등록되어 있는 경우 LLM 호출 시도
         if llm.is_configured():
             try:

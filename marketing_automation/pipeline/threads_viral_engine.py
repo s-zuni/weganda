@@ -15,7 +15,10 @@ from pipeline.content_calendar import CalendarEntry, render_post
 from pipeline.content_pillars import (
     BRAND_VOICE_RULES,
     CLOSING_STYLES,
+    FUN_RULES,
+    FUN_TONE,
     PILLAR_CAREER,
+    PILLAR_FUN,
     PILLAR_JOB,
     PILLAR_SURVIVAL,
     HookFormula,
@@ -29,6 +32,7 @@ from pipeline.utm import build_tracking_url
 
 MAX_LEN = 480  # Threads API 한도 500자에 여유 확보
 LLM_ATTEMPTS = 3
+_FUN_HOOK_IDS = ("balance_duel", "symptom_checklist", "number_fact")  # 재미 콘텐츠에 어울리는 후킹 공식
 
 # 간호사 3교대 라이프사이클 맞춤 하루 3회 발행 시각 (KST)
 THREADS_SLOTS = {
@@ -154,8 +158,9 @@ def make_choice(
     experiment: Optional[ExperimentSpec] = None,
     experiment_counts: Optional[Mapping[str, int]] = None,
     rng: Optional[random.Random] = None,
+    force_pillar: Optional[str] = None,
 ) -> SlotChoice:
-    """최근 발행 이력·성과 가중치·진행 중 실험을 반영해 포맷과 후킹을 정한다."""
+    """최근 발행 이력·성과 가중치·진행 중 실험을 반영해 포맷과 후킹을 정한다. force_pillar로 특정 필러(재미 콘텐츠)를 강제할 수 있다."""
     rng = rng or random.Random()
     recent_format_ids = [m.get("format_id", "") for m in recent_meta if m.get("slot") == slot]
     recent_pillars = [m.get("pillar", "") for m in recent_meta]
@@ -167,6 +172,7 @@ def make_choice(
         recent_pillars=recent_pillars,
         perf_weights=format_weights,
         rng=rng,
+        pillar=force_pillar,
     )
 
     experiment_id = arm = ""
@@ -174,6 +180,9 @@ def make_choice(
         arm = assign_arm(experiment, experiment_counts or {}, rng)
         experiment_id = experiment.id
         hook = pick_hook(allowed_ids=[arm], rng=rng)
+    elif force_pillar == PILLAR_FUN:
+        # 재미 콘텐츠에는 '이거 모르면 손해' 류 후킹이 어울리지 않는다
+        hook = pick_hook(allowed_ids=_FUN_HOOK_IDS, recent_hook_ids=recent_hook_ids, rng=rng)
     else:
         hook = pick_hook(recent_hook_ids=recent_hook_ids, perf_weights=hook_weights, rng=rng)
     return SlotChoice(format=fmt, hook=hook, experiment_id=experiment_id, arm=arm)
@@ -273,7 +282,7 @@ class ThreadsViralEngine:
                 posts = posts + [cta.text]
             return ViralThreadResult(
                 slot=slot,
-                category=strategy["category"],
+                category="사주·MBTI 재미 콘텐츠" if choice.format and choice.format.pillar == PILLAR_FUN else strategy["category"],
                 topic_tag=topic_tag,
                 hook_used=choice.hook.id,
                 posts=posts,
@@ -287,7 +296,8 @@ class ThreadsViralEngine:
                 experiment_id=choice.experiment_id,
                 arm=choice.arm,
             )
-        return self._fallback_for_slot(slot, jobs, with_cta, recent_posts or [])
+        is_fun = bool(choice.format and choice.format.pillar == PILLAR_FUN)
+        return self._fallback_for_slot(slot, jobs, with_cta, recent_posts or [], fun=is_fun)
 
     # ------------------------------------------------------------------ LLM
     def _build_prompt(
@@ -300,6 +310,10 @@ class ThreadsViralEngine:
     ) -> str:
         now_kst = datetime.now(ZoneInfo(Config.TIMEZONE)).strftime("%Y년 %m월 %d일 (%a)")
         fmt_brief = choice.format.brief if choice.format else "슬롯 톤에 맞는 자유 주제"
+        is_fun = bool(choice.format and choice.format.pillar == PILLAR_FUN)
+        tone = FUN_TONE if is_fun else strategy["tone"]
+        category = "사주·MBTI 재미 콘텐츠" if is_fun else strategy["category"]
+        fun_rules = f"\n\n{FUN_RULES}" if is_fun else ""
         closing = CLOSING_STYLES[choice.format.closing] if choice.format else CLOSING_STYLES["experience"]
 
         jobs_context = ""
@@ -318,15 +332,15 @@ class ThreadsViralEngine:
             snippets = "\n---\n".join(p[:140] for p in recent_posts[:12])
             recent_context = f"\n\n[최근 발행된 글 — 아래 글들과 첫 줄 후킹/소재/질문이 겹치지 않게 작성]\n{snippets}"
 
-        return f"""{VIRAL_STYLE_GUIDE}
+        return f"""{VIRAL_STYLE_GUIDE}{fun_rules}
 
 [오늘 날짜]
 {now_kst}
 
 [발행 슬롯 및 타겟 상황]
 - 슬롯: {SLOT_LABELS[slot]}
-- 카테고리: {strategy['category']}
-- 톤앤매너: {strategy['tone']}
+- 카테고리: {category}
+- 톤앤매너: {tone}
 - 이번 글 포맷: {fmt_brief}
 - 이번 글 첫 줄 후킹 공식: {choice.hook.brief}
 - 마무리 방식: {closing}
@@ -459,12 +473,16 @@ class ThreadsViralEngine:
         jobs: List[RawJobPosting],
         with_cta: bool,
         recent_posts: List[str],
+        fun: bool = False,
     ) -> ViralThreadResult:
         strategy = SLOT_STRATEGIES.get(slot, SLOT_STRATEGIES["morning"])
         pillar = _FALLBACK_PILLAR.get(slot, PILLAR_CAREER)
         ref_ids: List[str] = []
 
-        if slot == "morning" and jobs:
+        if fun:
+            pillar = PILLAR_FUN
+            posts = [_trim_post(fallback_posts.pick_fun_fallback(recent_posts))]
+        elif slot == "morning" and jobs:
             top = jobs[:3]
             posts = [_trim_post(p) for p in fallback_posts.morning_with_jobs(top)]
             ref_ids = [j.source_id for j in top if j.source_id]
@@ -490,6 +508,6 @@ class ThreadsViralEngine:
             needs_review=gate.needs_review or gate.blocked,
             review_reasons=gate.reasons,
             pillar=pillar,
-            format_id=f"fallback_{slot}",  # 선택된 포맷이 쓰이지 않았으므로 포맷·실험 통계에서 분리
+            format_id=f"fallback_fun" if fun else f"fallback_{slot}",  # 선택된 포맷이 쓰이지 않았으므로 포맷·실험 통계에서 분리
             cta_variant=cta.variant_id if cta else "",
         )
