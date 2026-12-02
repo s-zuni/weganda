@@ -11,7 +11,7 @@ interface StudyCategoryTabsProps {
 
 const CATEGORY_EMOJI: Record<string, string> = {
   '전체': '📚 전체',
-  '약물계산/투약': '💊 약물/투약',
+  '기초 단위/이론': '📐 기초 단위/이론',
   '응급/ACLS': '⚡ 응급/ACLS',
   '간호술기': '🩺 간호술기',
   '바이탈/중재': '📊 바이탈/중재',

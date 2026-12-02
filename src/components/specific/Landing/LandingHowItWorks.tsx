@@ -23,7 +23,7 @@ export const LandingHowItWorks: React.FC = () => {
       num: '3',
       color: '#6366F1',
       title: '스마트 듀티 시작',
-      desc: '복잡했던 근무표 정리와 동기 오프 맞추기, 임상 약물 계산까지 한 번에 해결하세요.',
+      desc: '복잡했던 근무표 정리와 동기 오프 맞추기, 간호 학습까지 한 번에 해결하세요.',
     },
   ];
 

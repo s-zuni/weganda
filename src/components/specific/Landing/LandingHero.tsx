@@ -35,8 +35,8 @@ const SCREEN_META: { key: ScreenKey; label: string; icon: string; image: any }[]
   },
   {
     key: 'study',
-    label: '약물 계산기',
-    icon: '💊',
+    label: '간호 학습',
+    icon: '📚',
     image: require('../../../assets/images/landing/screen_study.png'),
   },
   {
@@ -95,7 +95,7 @@ export const LandingHero: React.FC = () => {
 
           <Text style={[styles.subtitle, isMobile && styles.subtitleMobile]}>
             복잡한 3교대 근무표 정리, 동기들과의 오프 맞추기,{'\n'}
-            24시간 임상 AI 질문과 투약 전 약물 계산까지.{'\n'}
+            24시간 간호 학습 AI 질문까지.{'\n'}
             간호사만을 위한 올인원 서비스가 곧 찾아옵니다.
           </Text>
 
