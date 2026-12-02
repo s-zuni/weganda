@@ -45,7 +45,8 @@ export const FortuneScreen: React.FC = () => {
     setSelectedCategory,
     checkDailyRefresh,
   } = useFortuneStore();
-  const { isPremium, monthlyFortuneCount, incrementFortuneCount, hasAiDataConsent, setAiDataConsent } = useUserStore();
+  const { isPremium, monthlyFortuneCount, incrementFortuneCount, setAiDataConsent } = useUserStore();
+  const hasAiDataConsent = useUserStore((s) => s.aiDataConsents.fortune === true);
   const tabBarHeight = useTabBarHeight();
   const [aiConsentVisible, setAiConsentVisible] = useState(false);
 
@@ -214,9 +215,9 @@ export const FortuneScreen: React.FC = () => {
 
       <AiDataConsentModal
         visible={aiConsentVisible}
-        featureName="AI 워크스타일 & 컨디션 리포트"
+        feature="fortune"
         onAccept={() => {
-          setAiDataConsent(true);
+          setAiDataConsent('fortune', true);
           setAiConsentVisible(false);
           executeRefreshDaily();
         }}

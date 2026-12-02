@@ -38,6 +38,7 @@ import { MyPageBurnoutBanner } from './MyPageBurnoutBanner';
 import { MyPageSupportSection } from './MyPageSupportSection';
 import { MyPageFooterSection } from './MyPageFooterSection';
 import { MyPageActivityStatsSection } from './MyPageActivityStatsSection';
+import { MyPageAiConsentSection } from './MyPageAiConsentSection';
 import { InquiryCategory, BUSINESS_INFO } from '../../../types/support';
 import { useTabBarMetrics } from '../../../hooks/useTabBarHeight';
 import { SwipeDismissContainer, SwipeDismissModal } from '../../common/SwipeDismissModal';
@@ -707,6 +708,9 @@ export const MyPageModal: React.FC<MyPageModalProps> = ({
               />
             </View>
           </View>
+
+          {/* ── 제3자 AI 데이터 전송 동의 관리 (Guideline 5.1.1(i)/5.1.2(i)) ── */}
+          <MyPageAiConsentSection />
 
           {/* ── 고객센터 & 1:1 문의 (모듈 분리) ── */}
           <MyPageSupportSection

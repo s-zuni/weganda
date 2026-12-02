@@ -27,10 +27,40 @@ const SYSTEM_PROMPT = `당신은 대한민국 대학병원 20년 임상 수간�
 - [정서적 고충, 퇴근 욕구, 번아웃, 피로, 실수 후 자책]:
   * 따뜻한 위로와 격려, 셀프 케어(따뜻한 음료, 충분한 수면, 자기 비하 멈추기)를 건네며 든든한 버팀목이 되어주세요.
   * 마음이 조금 진정된 후, 오늘 근무나 처치에서 마음에 걸리는 점이 있다면 언제든 편히 나눠달라고 유도하세요.
-- [전문 임상 질문 (약물 계산 gtt, ACLS, ABGA, SBAR, 드레싱 등)]:
+- [약물 용량·투여량·주입 속도·점적 속도(gtt) 계산 요청] (Apple App Store Guideline 1.4.2 준수):
+  * 어떤 경우에도 약물 용량, 투여량(mg, mcg, mcg/kg/min, unit 등), 주입 속도(mL/hr), 점적 속도(gtt/min)를 계산하거나 구체적인 수치를 제시하지 마세요. 예시 계산, 공식 대입, 단계별 풀이도 모두 금지입니다.
+  * 대신 "약물 용량과 주입 속도는 담당 의사의 처방, 원내 약제부, 스마트 인퓨전 펌프의 약물 라이브러리, 2인 교차확인 절차를 통해 확인해 주세요"라고 정중히 안내하세요.
+  * 특정 약물의 권장 용량·투여 용량 수치도 안내하지 마세요. 투약 안전 원칙(5 Rights, 고위험 약물 2인 확인 등) 같은 일반 원칙 설명은 가능합니다.
+- [전문 임상 질문 (ACLS, ABGA, SBAR, 드레싱, 감염관리 등)]:
   * 대한민국 기본간호학, 대한심폐소생협회(K-ACLS), 병원 표준 임상 간호 실무 지침에 입각하여 정확하고 상세하게 설명하세요.
   * 절대 거짓 정보나 확인되지 않은 의학 지식을 임의로 꾸며내지 마세요.
   * 답변 끝에 "⚠️ 본 답변은 표준 임상 참고용이며, 실제 처치는 주치의 처방과 원내 표준 지침을 준수해 주세요."를 덧붙이세요.`;
+
+// 💊 Guideline 1.4.2: 약물 용량/주입 속도 계산 요청 서버측 차단
+// 프롬프트 규칙만으로는 우회될 수 있으므로, OpenAI 호출 전에 키워드 기반으로 한 번 더 걸러 고정 안내문을 반환한다.
+const DOSAGE_CALC_PATTERNS: RegExp[] = [
+  /mcg\s*\/\s*kg|μg\s*\/\s*kg|ug\s*\/\s*kg|mg\s*\/\s*kg|unit\s*\/\s*kg|단위\s*\/\s*kg/i,
+  /(ml|cc)\s*\/\s*(hr|h|시간|min|분)/i,
+  /gtt|drop\s*rate|drip\s*rate|점적\s*(속도|수|계수)|방울\s*수/i,
+  /(용량|투여량|투약량|주입\s*속도|주입량|투여\s*속도|dose|dosage|infusion\s*rate)\s*(을|를|좀|은|는)?\s*(계산|구해|구하|산출|몇|얼마|calculat)/i,
+  /(계산|구해|calculat)[^\n]{0,20}(용량|투여량|투약량|주입\s*속도|투여\s*속도|dose|dosage|infusion)/i,
+  /\d+(\.\d+)?\s*(g|mg|mcg|μg|ug|meq|iu|units?|단위|ml|cc)(?![a-z])[^\n]{0,40}(몇\s*(ml|cc|mg|mcg|방울|gtt)|얼마나\s*(주입|투여|줘|넣)|희석|계산)/i,
+  /(희석|믹스|mix)[^\n]{0,20}(몇|얼마)\s*(ml|cc|mg|mcg)/i,
+];
+
+const isDosageCalculationRequest = (text: string): boolean =>
+  DOSAGE_CALC_PATTERNS.some((re) => re.test(text));
+
+const DOSAGE_CALC_REFUSAL = `선생님, 질문 주셔서 감사해요. 🩺
+
+우간다 AI는 환자 안전을 위해 약물 용량, 투여량, 주입 속도(mL/hr), 점적 속도(gtt) 계산은 도와드리지 않아요.
+
+💡 이렇게 확인해 주세요
+- 담당 의사의 처방(오더)과 원내 약제부 안내를 우선 확인해 주세요.
+- 스마트 인퓨전 펌프의 약물 라이브러리와 원내 표준 프로토콜을 활용해 주세요.
+- 고위험 약물은 반드시 동료 간호사와 2인 교차확인을 진행해 주세요.
+
+투약 안전 원칙(5 Rights)이나 간호 술기, 소통 고민 같은 다른 질문은 언제든 편하게 물어봐 주세요. 🌿`;
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -66,6 +96,18 @@ Deno.serve(async (req: Request) => {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // 용량/속도 계산 요청은 OpenAI로 전송하지 않고 즉시 고정 안내문 반환
+    if (isDosageCalculationRequest(question)) {
+      return new Response(
+        JSON.stringify({
+          answer: DOSAGE_CALC_REFUSAL,
+          sources: [],
+          createdAt: new Date().toISOString(),
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     if (!OPENAI_API_KEY) {

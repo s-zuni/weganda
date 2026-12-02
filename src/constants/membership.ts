@@ -38,7 +38,7 @@ export const PREMIUM_BENEFITS: PremiumBenefit[] = [
   // 3. Salary predictor (Killer feature)
   { key: 'salary', icon: 'ChartBarIcon', title: '야간/휴일 수당 및 월급 자동 예측기', description: 'D/E/N 근무 패턴 기반으로\n다음 달 예상 월급을 자동 계산해요', freeLimit: 'weganda+ 전용 기능' },
   // 4. Unlimited AI Learning Assistant
-  { key: 'ai', icon: 'BotIcon', title: '학습 AI 어시스턴트 무제한', description: '간호 학습 AI 어시스턴트와\n기초 공식 노트를 무제한으로 이용하세요', freeLimit: '일일 3회 제한' },
+  { key: 'ai', icon: 'BotIcon', title: '학습 AI 어시스턴트 무제한', description: '간호 학습 AI 어시스턴트와\n기초 단위 환산표를 무제한으로 이용하세요', freeLimit: '일일 3회 제한' },
   // 5. Smart duty health & burnout analysis
   { key: 'burnout', icon: 'SparklesIcon', title: '근무표 워라밸 & 휴식 밸런스 분석', description: 'N-O-D 패턴, 수면 부채, 연속 근무 피로도를\n분석하여 회복 골든타임을 알려드려요', freeLimit: 'weganda+ 전용 기능' },
 ];
@@ -46,7 +46,6 @@ export const PREMIUM_BENEFITS: PremiumBenefit[] = [
 export const FREE_LIMITS = {
   maxMonthlyFortune: 5,
   maxDailyAiQueries: 3,
-  maxDailyDrugCalculations: 3,
   // 사주·MBTI 심층 분석 리포트에 대한 AI 직접 대화(연애/재물/간호 등) 일일 질문 제한
   maxDailyFortuneChatQueries: 5,
 } as const;

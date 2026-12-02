@@ -5,6 +5,7 @@ export * from './MyPageBurnoutBanner';
 export * from './MyPageSupportSection';
 export * from './MyPageFooterSection';
 export * from './MyPageActivityStatsSection';
+export * from './MyPageAiConsentSection';
 export * from './MembershipHeader';
 export * from './MembershipLaunchPromoBanner';
 export * from './MembershipPlanSelector';
