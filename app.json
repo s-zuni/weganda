@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.weganda.app",
-      "buildNumber": "23",
+      "buildNumber": "24",
       "usesAppleSignIn": true,
       "entitlements": {
         "aps-environment": "production",
@@ -38,7 +38,7 @@
     },
     "android": {
       "package": "com.weganda.app",
-      "versionCode": 23,
+      "versionCode": 24,
       "splash": {
         "image": "./src/assets/splash.png",
         "backgroundColor": "#FFFFFF",

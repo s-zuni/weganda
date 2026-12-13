@@ -99,3 +99,6 @@ __pycache__/
 
 # 출근 브리핑(morning-shift) 산출물 — 운영 로그 요약이 들어가므로 커밋하지 않음
 reports/
+
+# Android AAB 자동 저장 폴더 (npm run build:aab 산출물)
+builds/
