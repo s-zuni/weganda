@@ -11,29 +11,36 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, NEUTRAL, useAppTheme, type ThemeColors } from '../../constants/theme';
 import { BotIcon, ShieldCheckIcon } from './Icon';
+import {
+  AI_CONSENT_FEATURES,
+  AI_CONSENT_COMMON_NOTICES,
+  type AiConsentFeature,
+} from '../../constants/aiDataConsent';
 
 interface AiDataConsentModalProps {
   visible: boolean;
-  featureName?: string;
+  /** 동의 대상 기능 — 기능별로 실제 전송 항목/수신자를 고지한다 */
+  feature: AiConsentFeature;
   onAccept: () => void;
   onDecline: () => void;
 }
 
 /**
  * Apple App Store Guidelines 5.1.1(i) & 5.1.2(i) 준수:
- * 제3자 AI 서비스(OpenAI, Google Gemini)로 데이터를 전송하기 전
- * 1) 전송 데이터 항목, 2) 수신자(제3자 AI 제공자), 3) 이용 목적 및 동등 수준 보호를 고지하고
- * 사용자의 명시적 사전 동의를 받는 모달.
+ * 제3자 AI 서비스로 데이터를 전송하기 전, 해당 기능이 실제로 전송하는
+ * 1) 데이터 항목, 2) 수신자(제3자 AI 제공자), 3) 이용 목적과 보호 조치를 고지하고
+ * 사용자의 명시적 사전 동의를 받는 모달. 고지 내용의 단일 원천은 constants/aiDataConsent.ts.
  */
 export const AiDataConsentModal: React.FC<AiDataConsentModalProps> = ({
   visible,
-  featureName = 'AI 맞춤 기능',
+  feature,
   onAccept,
   onDecline,
 }) => {
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
+  const info = AI_CONSENT_FEATURES[feature];
 
   return (
     <Modal
@@ -51,7 +58,7 @@ export const AiDataConsentModal: React.FC<AiDataConsentModalProps> = ({
             </View>
             <Text style={styles.title}>제3자 AI 서비스 데이터 전송 동의</Text>
             <Text style={styles.subtitle}>
-              '{featureName}' 이용을 위해 아래와 같이 외부 AI 서비스로 데이터가 전송됩니다. 동의 후 이용해 주세요.
+              '{info.featureName}' 기능을 이용하면 아래 데이터가 외부 AI 서비스로 전송됩니다. 동의하신 경우에만 전송됩니다.
             </Text>
           </View>
 
@@ -60,34 +67,34 @@ export const AiDataConsentModal: React.FC<AiDataConsentModalProps> = ({
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.infoBox}>
-              <Text style={styles.sectionTitle}>1. 데이터를 전송받는 제3자 (수신자)</Text>
-              <Text style={styles.itemText}>
-                • <Text style={styles.bold}>OpenAI, L.L.C.</Text> (미국) — OpenAI API{'\n'}
-                • <Text style={styles.bold}>Google LLC</Text> (미국) — Google Gemini API
-              </Text>
+              <Text style={styles.sectionTitle}>1. 전송되는 데이터</Text>
+              {info.dataItems.map((item) => (
+                <Text key={item} style={styles.itemText}>• {item}</Text>
+              ))}
             </View>
 
             <View style={styles.infoBox}>
-              <Text style={styles.sectionTitle}>2. 전송되는 데이터 항목</Text>
-              <Text style={styles.itemText}>
-                • <Text style={styles.bold}>학습 AI 질문:</Text> 사용자가 입력한 질문 텍스트{'\n'}
-                • <Text style={styles.bold}>워크스타일 리포트:</Text> 생년월일시, 성별, MBTI 및 대화 내용{'\n'}
-                • <Text style={styles.bold}>근무표 OCR 스캔:</Text> 사용자가 업로드한 근무표 이미지
-              </Text>
+              <Text style={styles.sectionTitle}>2. 데이터를 받는 곳 (수신자)</Text>
+              {info.recipients.map((r) => (
+                <Text key={r.company} style={styles.itemText}>
+                  • <Text style={styles.bold}>{r.company}</Text> ({r.country}) — {r.service}
+                  {r.note ? ` (${r.note})` : ''}
+                </Text>
+              ))}
             </View>
 
             <View style={styles.infoBox}>
-              <Text style={styles.sectionTitle}>3. 이용 목적 및 데이터 보호 조치</Text>
-              <Text style={styles.itemText}>
-                • 입력하신 정보는 실시간 AI 답변, 리포트 생성 및 근무표 인식 목적으로만 TLS 암호화를 통해 전송됩니다.{'\n'}
-                • 전송된 데이터는 제3자 AI 모델 학습(Training)에 활용되지 않으며, 우간다의 개인정보 처리방침과 <Text style={styles.bold}>동등하거나 그 이상의 보호 수준</Text>으로 안전하게 처리됩니다.
-              </Text>
+              <Text style={styles.sectionTitle}>3. 이용 목적 및 보호 조치</Text>
+              <Text style={styles.itemText}>• 이용 목적: {info.purpose}</Text>
+              {AI_CONSENT_COMMON_NOTICES.map((notice) => (
+                <Text key={notice} style={styles.itemText}>• {notice}</Text>
+              ))}
             </View>
 
             <View style={styles.shieldRow}>
               <ShieldCheckIcon size={16} color={COLORS.status.success} />
               <Text style={styles.shieldText}>
-                동의하지 않으셔도 기본 듀티 캘린더, 수당 계산, 커뮤니티 열람 등 다른 기능은 그대로 이용하실 수 있습니다.
+                동의하지 않으면 이 기능만 이용할 수 없으며, 듀티 캘린더·수당 계산·커뮤니티 등 다른 기능은 그대로 이용하실 수 있습니다.
               </Text>
             </View>
           </ScrollView>
@@ -108,7 +115,7 @@ export const AiDataConsentModal: React.FC<AiDataConsentModalProps> = ({
               onPress={onAccept}
               activeOpacity={0.85}
               accessibilityRole="button"
-              accessibilityLabel="동의하고 AI 기능 사용하기"
+              accessibilityLabel={`${info.featureName} 데이터 전송에 동의하고 사용하기`}
             >
               <Text style={styles.acceptBtnText}>동의하고 사용하기</Text>
             </TouchableOpacity>

@@ -1,51 +1,13 @@
-import { StudyGuideItem, DrugPreset } from '../types/study';
-export type { StudyGuideItem, DrugPreset };
+import { StudyGuideItem } from '../types/study';
+export type { StudyGuideItem };
 
-export const MOCK_DRUG_PRESETS: DrugPreset[] = [
-  {
-    id: 'dopamine',
-    name: '도파민 (Dopamine)',
-    defaultDose: 5,
-    unit: 'mcg/kg/min',
-    drugTotalMg: 400, // 400mg in 200ml D5W
-    fluidTotalMl: 200,
-    description: '신혈류 증가 및 승압제 (400mg/200mL D5W 믹스 표준)',
-  },
-  {
-    id: 'norepinephrine',
-    name: '노르에피네프린 (Norpin)',
-    defaultDose: 0.1,
-    unit: 'mcg/kg/min',
-    drugTotalMg: 8, // 8mg in 100ml D5W
-    fluidTotalMl: 100,
-    description: '패혈성 쇼크 1차 선택 승압제 (8mg/100mL D5W 표준)',
-  },
-  {
-    id: 'dobutamine',
-    name: '도부타민 (Dobutamine)',
-    defaultDose: 5,
-    unit: 'mcg/kg/min',
-    drugTotalMg: 250, // 250mg in 250ml
-    fluidTotalMl: 250,
-    description: '심인성 쇼크 심근 수축력 강화 (250mg/250mL 표준)',
-  },
-  {
-    id: 'nitroglycerin',
-    name: '니트로글리세린 (NTG)',
-    defaultDose: 10,
-    unit: 'mcg/min',
-    drugTotalMg: 50, // 50mg in 250ml
-    fluidTotalMl: 250,
-    description: '급성 관상동맥 증후군 및 폐부종 혈관 확장제',
-  },
-];
 
 export const MOCK_STUDY_GUIDES: StudyGuideItem[] = [
   {
     id: 'sg1',
-    title: '기초 간호 산수 & SI 단위 환산 원리',
-    category: '약물계산/투약',
-    summary: '국가고시 및 기초 간호학에서 다루는 SI 단위(g, mg, mcg, mL) 비례식 학습 가이드',
+    title: '간호학 기초 SI 단위 환산 원리',
+    category: '기초 단위/이론',
+    summary: '기초 간호학에서 다루는 SI 기본 단위(g, mg, mcg, L, mL) 관계 학습 가이드',
     iconType: 'flask',
     iconBg: '#FFF1F4',
     author: '기초간호학 학습노트',
@@ -55,20 +17,20 @@ export const MOCK_STUDY_GUIDES: StudyGuideItem[] = [
     keyPoints: [
       '질량 단위 환산: 1 kg = 1,000 g / 1 g = 1,000 mg / 1 mg = 1,000 mcg',
       '부피 단위 환산: 1 L = 1,000 mL (1 mL = 1 cc)',
-      '비례식(A : B = C : x) 풀이 시 양변의 단위를 먼저 통일합니다.',
+      '시간 단위 환산: 1시간 = 60분 = 3,600초',
     ],
-    dangerAlert: '실제 임상 상황에서는 개인 암산이나 참고 자료에만 의존하지 말고 소속 의료기관의 공식 프로토콜을 반드시 확인하세요.',
+    dangerAlert: '본 자료는 단위 개념 학습용이며 약물 용량·주입 속도 계산 도구가 아닙니다. 투약은 반드시 처방과 소속 의료기관의 공식 프로토콜을 따르세요.',
     fullContent: [
       '1. 모든 단위 환산의 시작은 질량(g, mg, mcg)과 부피(L, mL)의 1,000배수 체계를 정확히 암기하는 것입니다.',
-      '2. 시간당 유량 개념은 전체 부피(mL)를 총 시간(hr)으로 나눈 기본 비율 개념으로 이해합니다.',
-      '3. 수액 세트 점적계수(20 gtt/mL, 60 gtt/mL)는 1 mL당 방울 수를 의미하는 표준 규격입니다.',
+      '2. 1 mL는 1 cc와 같은 부피이며, 1 L는 1,000 mL입니다.',
+      '3. 단위 표기(mg와 mcg 등)를 혼동하지 않도록 약어 사용 시 원내 금지 약어 목록을 확인합니다.',
     ],
   },
   {
     id: 'sg2',
     title: '한국형 전문심장소생술 (K-ACLS) 퀵 레퍼런스',
     category: '응급/ACLS',
-    summary: '제세동 가능 리듬(VF/pVT)과 불가능 리듬(PEA/Asystole) 약물 투여 타이밍 완벽 정리',
+    summary: '제세동 가능 리듬(VF/pVT)과 불가능 리듬(PEA/Asystole) 구분 및 팀 역할 정리',
     iconType: 'zap',
     iconBg: '#FEF3C7',
     author: '대한심폐소생협회 지침',
@@ -76,11 +38,11 @@ export const MOCK_STUDY_GUIDES: StudyGuideItem[] = [
     views: 980,
     isBookmarked: true,
     keyPoints: [
-      'VF / Pulseless VT: 2차 제세동 직후 에피네프린 1mg 투여 (매 3~5분 반복)',
-      '3차 제세동 후 항부정맥제 투여: 아미오다론 300mg IV bolus (2차는 150mg)',
-      'Asystole / PEA: 제세동 금기! 즉시 CPR 유지하며 에피네프린 1mg 조기 투여',
+      'VF / Pulseless VT: 제세동 가능 리듬 — 즉시 제세동 후 2분간 CPR 재개',
+      'Asystole / PEA: 제세동 불가 리듬 — 제세동 없이 고품질 CPR 유지 및 가역적 원인(H&T) 탐색',
+      '약물 투여는 코드팀 리더의 지시와 원내 K-ACLS 프로토콜에 따라 시행합니다.',
     ],
-    dangerAlert: '에피네프린 투여 후 반드시 생리식염수 20mL 플러싱 및 사지 거상 필수!',
+    dangerAlert: '압박 중단 시간을 최소화하고, 모든 투약은 리더의 구두 지시를 복창(Closed-loop)한 뒤 시행하세요!',
     fullContent: [
       '1. 환자 무반응 및 무호흡(비정상 호흡) 확인 즉시 코드블루 방송 및 제세동기 요청.',
       '2. 가슴 압박: 분당 100~120회, 깊이 5cm 이상 유지 (2분마다 압박자 교대).',
@@ -101,7 +63,7 @@ export const MOCK_STUDY_GUIDES: StudyGuideItem[] = [
     isBookmarked: false,
     keyPoints: [
       '수혈 전 V/S 측정 필수 (체온 37.5℃ 이상 시 의사 노티 후 시작 여부 결정)',
-      '수혈 시작 첫 15분간은 분당 15~20gtt로 천천히 주입하며 환자 곁에서 관찰',
+      '수혈 시작 첫 15분간은 처방된 속도에 따라 천천히 주입하며 환자 곁에서 관찰',
       '반드시 전용 18G/20G 바늘 및 수혈 필터 세트 사용 (포도당 믹스 절대 금기)',
     ],
     dangerAlert: '오한, 발열, 호흡곤란, 요통 발생 시 즉시 수혈 중단 및 N/S KVO 라인 유지!',
@@ -124,15 +86,15 @@ export const MOCK_STUDY_GUIDES: StudyGuideItem[] = [
     views: 710,
     isBookmarked: false,
     keyPoints: [
-      'K+ > 6.0 mEq/L: 심전도 Tall T파, 칼슘글루코네이트 1g 즉시 투여로 심근 보호',
-      'RI 10u + 50% DW 50mL 투여로 K+ 세포 내 이동 유도',
+      '고칼륨혈증: 심전도 Tall T파 등 이상 소견 발견 시 즉시 의사에게 보고',
+      '응급 중재 약물은 처방과 원내 프로토콜에 따라 준비·투여하고 2인 교차확인',
       'K+ IV 투여 시 절대 단독 IV Push 금기! 반드시 수액에 믹스하여 정맥 점적',
     ],
     dangerAlert: 'KCl 원액 정주 시 치명적 심정지 발생! 원액 주입 절대 금지.',
     fullContent: [
       '1. 혈청 K+ 수치가 5.5 이상이면 EKG 모니터링을 시작합니다.',
-      '2. 고칼륨혈증 급성 처치: Calcium gluconate → RI + 50% DW → Kayexalate 관장.',
-      '3. Na+ 저하 시(120 이하) 급격한 3% NaCl 투여는 뇌교 탈수초 위험! 천천히 교정합니다.',
+      '2. 고칼륨혈증 급성 처치는 처방에 따라 시행하며, 처치 전후 심전도와 혈청 K+ 추이를 관찰합니다.',
+      '3. 저나트륨혈증은 급격한 교정 시 뇌교 탈수초 위험이 있어 처방된 교정 계획에 따라 신경학적 변화를 관찰합니다.',
     ],
   },
 ];

@@ -41,7 +41,7 @@ export const MEMBERSHIP_BENEFITS = [
   {
     key: 'ai',
     title: '학습 AI 어시스턴트 무제한',
-    description: '간호 학습 AI 어시스턴트와\n기초 공식 노트를 무제한 사용',
+    description: '간호 학습 AI 어시스턴트와\n기초 단위 환산표를 무제한 사용',
     freeLimit: '일일 3회 제한',
     iconColor: COLORS.status.info,
     Icon: BotIcon,

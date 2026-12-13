@@ -12,6 +12,7 @@ import { UserSubscriptionInfo } from '../types/membershipEvent';
 import type { Step1Data } from '../components/specific/Onboarding';
 import { AppThemeColor } from '../constants/theme';
 import { IAP_SKUS } from '../constants/membership';
+import type { AiConsentFeature } from '../constants/aiDataConsent';
 
 export type { AppThemeColor };
 
@@ -42,8 +43,9 @@ export interface UserState {
   isLoading: boolean;
   needsConsent: boolean; // 로그인 직후 최초 가입/약관 개정 시 동의 필요(비영속)
   setNeedsConsent: (needs: boolean) => void;
-  hasAiDataConsent: boolean; // 제3자 AI 서비스(OpenAI, Google Gemini) 데이터 전송 사전 동의 여부
-  setAiDataConsent: (agreed: boolean) => void;
+  // 제3자 AI 서비스(OpenAI, Google Gemini) 데이터 전송 사전 동의 — 기능별로 관리(Guideline 5.1.1(i)/5.1.2(i))
+  aiDataConsents: Partial<Record<AiConsentFeature, boolean>>;
+  setAiDataConsent: (feature: AiConsentFeature, agreed: boolean) => void;
 
   // weganda+ 프리미엄 멤버십 & 유저 역할
   role: 'admin' | 'plus' | 'user' | 'nurse' | 'student';
@@ -52,8 +54,6 @@ export interface UserState {
   lastFortuneResetMonth: string;
   dailyAiCount: number;
   lastAiResetDate: string;
-  dailyDrugCalcCount: number;
-  lastDrugCalcResetDate: string;
   dailyFortuneChatCount: number;
   lastFortuneChatResetDate: string;
   appThemeColor: AppThemeColor;
@@ -89,7 +89,6 @@ export interface UserState {
   unsubscribePremium: () => void;
   incrementFortuneCount: () => void;
   incrementDailyAiCount: () => void;
-  incrementDailyDrugCalcCount: () => void;
   incrementDailyFortuneChatCount: () => void;
   setAppThemeColor: (color: AppThemeColor) => void;
   setAvatarUrl: (url: string | null) => Promise<boolean>;
@@ -127,8 +126,14 @@ export const useUserStore = create<UserState>()(
   isLoading: true,
   needsConsent: false,
   setNeedsConsent: (needs) => set({ needsConsent: needs }),
-  hasAiDataConsent: false,
-  setAiDataConsent: (agreed) => set({ hasAiDataConsent: agreed }),
+  aiDataConsents: {},
+  setAiDataConsent: (feature, agreed) => {
+    set((state) => ({ aiDataConsents: { ...state.aiDataConsents, [feature]: agreed } }));
+    // 동의/철회 이력 서버 기록 — 실패해도 로컬 동의 상태와 기능 이용은 유지
+    consentApi.recordAiDataConsent(feature, agreed).catch((e) => {
+      console.warn('AI 데이터 전송 동의 이력 기록 실패:', e);
+    });
+  },
 
   role: 'user',
   isPremium: false,
@@ -136,8 +141,6 @@ export const useUserStore = create<UserState>()(
   lastFortuneResetMonth: new Date().toISOString().slice(0, 7),
   dailyAiCount: 0,
   lastAiResetDate: new Date().toISOString().slice(0, 10),
-  dailyDrugCalcCount: 0,
-  lastDrugCalcResetDate: new Date().toISOString().slice(0, 10),
   dailyFortuneChatCount: 0,
   lastFortuneChatResetDate: new Date().toISOString().slice(0, 10),
   appThemeColor: 'pink' as AppThemeColor,
@@ -330,19 +333,6 @@ export const useUserStore = create<UserState>()(
     });
   },
 
-  // 일일 약물 계산 횟수 카운트 증가 (당일 자동 리셋 지원)
-  incrementDailyDrugCalcCount: () => {
-    const today = new Date().toISOString().slice(0, 10);
-    set((state) => {
-      if (state.lastDrugCalcResetDate !== today) {
-        return {
-          lastDrugCalcResetDate: today,
-          dailyDrugCalcCount: 1,
-        };
-      }
-      return { dailyDrugCalcCount: state.dailyDrugCalcCount + 1 };
-    });
-  },
 
   // 사주·MBTI AI 대화 일일 질문 횟수 카운트 증가 (당일 자동 리셋 지원)
   incrementDailyFortuneChatCount: () => {
@@ -495,7 +485,7 @@ export const useUserStore = create<UserState>()(
       isGuest: false,
       isLoading: false,
       needsConsent: false,
-      hasAiDataConsent: false,
+      aiDataConsents: {},
       userCode: null,
       role: 'user',
       isPremium: false,
@@ -506,7 +496,6 @@ export const useUserStore = create<UserState>()(
       isVerified: false,
       monthlyFortuneCount: 0,
       dailyAiCount: 0,
-      dailyDrugCalcCount: 0,
       dailyFortuneChatCount: 0,
       appThemeColor: 'pink' as AppThemeColor,
       hasCompletedOnboarding: false,
@@ -609,8 +598,6 @@ export const useUserStore = create<UserState>()(
         lastFortuneResetMonth: state.lastFortuneResetMonth,
         dailyAiCount: state.dailyAiCount,
         lastAiResetDate: state.lastAiResetDate,
-        dailyDrugCalcCount: state.dailyDrugCalcCount,
-        lastDrugCalcResetDate: state.lastDrugCalcResetDate,
         dailyFortuneChatCount: state.dailyFortuneChatCount,
         lastFortuneChatResetDate: state.lastFortuneChatResetDate,
         appThemeColor: state.appThemeColor,
@@ -626,7 +613,7 @@ export const useUserStore = create<UserState>()(
         avatarUrl: state.avatarUrl,
         userCode: state.userCode,
         hasCompletedOnboarding: state.hasCompletedOnboarding,
-        hasAiDataConsent: state.hasAiDataConsent,
+        aiDataConsents: state.aiDataConsents,
         onboardingDraft: state.onboardingDraft,
         schoolName: state.schoolName,
         schoolGrade: state.schoolGrade,

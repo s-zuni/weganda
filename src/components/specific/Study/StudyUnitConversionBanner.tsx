@@ -1,14 +1,13 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { COLORS, useAppTheme, type ThemeColors } from '../../../constants/theme';
+import { BookOpenIcon } from '../../common/Icon';
 
-interface StudyDrugCalcBannerProps {
+interface StudyUnitConversionBannerProps {
   onPress: () => void;
 }
 
-import Svg, { Path, Rect } from 'react-native-svg';
-
-export const StudyDrugCalcBanner: React.FC<StudyDrugCalcBannerProps> = ({ onPress }) => {
+export const StudyUnitConversionBanner: React.FC<StudyUnitConversionBannerProps> = ({ onPress }) => {
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
@@ -19,21 +18,17 @@ export const StudyDrugCalcBanner: React.FC<StudyDrugCalcBannerProps> = ({ onPres
     >
       <View style={styles.calcCardLeft}>
         <View style={styles.iconBox}>
-          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-            <Rect x="4" y="2" width="16" height="20" rx="3" stroke="#4E5968" strokeWidth="2" />
-            <Rect x="7" y="5" width="10" height="4" rx="1" fill="#E2E8F0" />
-            <Path d="M8 12H10M14 12H16M8 16H10M14 16H16" stroke="#4E5968" strokeWidth="2" strokeLinecap="round" />
-          </Svg>
+          <BookOpenIcon size={20} color={COLORS.textSecondary} />
         </View>
         <View style={styles.calcTexts}>
           <View style={styles.titleRow}>
-            <Text style={styles.calcTitle}>기초 단위 환산 & 공식 노트</Text>
+            <Text style={styles.calcTitle}>기초 단위 환산표</Text>
           </View>
-          <Text style={styles.calcSub}>간호국가고시 기초 산수 공식 · SI 단위 환산표</Text>
+          <Text style={styles.calcSub}>질량 · 부피 · 시간 SI 기본 단위 정리</Text>
         </View>
       </View>
       <View style={styles.calcGoBadge}>
-        <Text style={styles.calcGoText}>공식 보기 ›</Text>
+        <Text style={styles.calcGoText}>환산표 보기 ›</Text>
       </View>
     </TouchableOpacity>
   );

@@ -57,7 +57,8 @@ export const AskAiModal: React.FC<AskAiModalProps> = ({
   const keyboardOffset = useKeyboardOffset(Platform.OS === 'ios' ? 10 : 0);
   const insets = useSafeAreaInsets();
   const { aiMessages, askAi } = useStudyStore();
-  const { isPremium, dailyAiCount, incrementDailyAiCount, hasAiDataConsent, setAiDataConsent } = useUserStore();
+  const { isPremium, dailyAiCount, incrementDailyAiCount, setAiDataConsent } = useUserStore();
+  const hasAiDataConsent = useUserStore((s) => s.aiDataConsents.askAi === true);
   const [inputText, setInputText] = useState('');
   const [paywallVisible, setPaywallVisible] = useState(false);
   const [membershipVisible, setMembershipVisible] = useState(false);
@@ -239,7 +240,7 @@ export const AskAiModal: React.FC<AskAiModalProps> = ({
             style={styles.textInput}
             value={inputText}
             onChangeText={setInputText}
-            placeholder="임상 프로토콜, 약물 투약법을 질문하세요..."
+            placeholder="간호 술기, 임상 프로토콜을 질문하세요..."
             placeholderTextColor={COLORS.textMuted}
             returnKeyType="send"
             onSubmitEditing={() => handleSend()}
@@ -276,9 +277,9 @@ export const AskAiModal: React.FC<AskAiModalProps> = ({
 
         <AiDataConsentModal
           visible={aiConsentVisible}
-          featureName="학습 AI 어시스턴트"
+          feature="askAi"
           onAccept={() => {
-            setAiDataConsent(true);
+            setAiDataConsent('askAi', true);
             setAiConsentVisible(false);
             if (pendingQuestion) {
               executeAskAi(pendingQuestion);

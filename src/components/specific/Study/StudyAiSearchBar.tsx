@@ -16,7 +16,7 @@ interface StudyAiSearchBarProps {
 
 const AI_SUGGESTION_TAGS = [
   { label: '📐 기초 단위 환산법', query: '간호국가고시 기초 단위 환산(g, mg, mcg, mL) 원리 알려줘' },
-  { label: '⚡ K-ACLS 프로토콜', query: 'K-ACLS 심폐소생술 핵심 프로토콜과 약물 타이밍' },
+  { label: '⚡ K-ACLS 프로토콜', query: 'K-ACLS 심폐소생술 핵심 알고리즘과 팀 역할' },
   { label: '🩸 수혈 간호 5R', query: '수혈 간호 핵심 5R과 부작용 대처법' },
   { label: '📋 SBAR 의사소통', query: 'SBAR 임상 의사소통 및 인수인계 작성 요령' },
   { label: '🧪 ABGA 판독', query: 'ABGA 동맥혈가스분석 단계별 판독법' },

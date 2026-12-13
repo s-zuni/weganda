@@ -1,5 +1,5 @@
 export type StudyCategory =
-  | '약물계산/투약'
+  | '기초 단위/이론'
   | '응급/ACLS'
   | '간호술기'
   | '바이탈/중재'
@@ -9,7 +9,7 @@ export type StudyCategory =
 export interface StudyGuideItem {
   id: string;
   title: string;
-  category: '약물계산/투약' | '응급/ACLS' | '간호술기' | '바이탈/중재';
+  category: '기초 단위/이론' | '응급/ACLS' | '간호술기' | '바이탈/중재';
   summary: string;
   iconType: 'flask' | 'zap' | 'activity' | 'book';
   iconBg: string;
@@ -20,15 +20,5 @@ export interface StudyGuideItem {
   keyPoints: string[];
   dangerAlert?: string;
   fullContent: string[];
-}
-
-export interface DrugPreset {
-  id: string;
-  name: string;
-  defaultDose: number; // mcg/kg/min
-  unit: string;
-  drugTotalMg: number;
-  fluidTotalMl: number;
-  description: string;
 }
 

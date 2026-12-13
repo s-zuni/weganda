@@ -77,7 +77,7 @@ export const AddScheduleModal: React.FC<AddScheduleModalProps> = ({
   const month = currentDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  const hasAiDataConsent = useUserStore((s) => s.hasAiDataConsent);
+  const hasAiDataConsent = useUserStore((s) => s.aiDataConsents.ocr === true);
   const setAiDataConsent = useUserStore((s) => s.setAiDataConsent);
   const [aiConsentVisible, setAiConsentVisible] = useState(false);
   const [pendingOcrSource, setPendingOcrSource] = useState<'camera' | 'library' | null>(null);
@@ -328,9 +328,9 @@ export const AddScheduleModal: React.FC<AddScheduleModalProps> = ({
 
       <AiDataConsentModal
         visible={aiConsentVisible}
-        featureName="근무표 이미지 AI 인식(OCR)"
+        feature="ocr"
         onAccept={() => {
-          setAiDataConsent(true);
+          setAiDataConsent('ocr', true);
           setAiConsentVisible(false);
           if (pendingOcrSource) {
             const src = pendingOcrSource;

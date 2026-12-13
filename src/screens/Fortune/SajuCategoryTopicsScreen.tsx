@@ -51,7 +51,7 @@ export const SajuCategoryTopicsScreen: React.FC = () => {
     birthInfo: BirthInfo;
     partnerData?: PartnerBirthData;
   } | null>(null);
-  const hasAiDataConsent = useUserStore((s) => s.hasAiDataConsent);
+  const hasAiDataConsent = useUserStore((s) => s.aiDataConsents.saju === true);
   const setAiDataConsent = useUserStore((s) => s.setAiDataConsent);
 
   const handleSelectTopic = (topic: SajuTopicItem) => {
@@ -230,9 +230,9 @@ export const SajuCategoryTopicsScreen: React.FC = () => {
 
       <AiDataConsentModal
         visible={aiConsentVisible}
-        featureName="AI 워크스타일 리포트"
+        feature="saju"
         onAccept={() => {
-          setAiDataConsent(true);
+          setAiDataConsent('saju', true);
           setAiConsentVisible(false);
           if (pendingSubmitData) {
             const data = pendingSubmitData;

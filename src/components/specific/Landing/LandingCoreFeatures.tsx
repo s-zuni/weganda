@@ -18,9 +18,9 @@ export const LandingCoreFeatures: React.FC = () => {
       desc: '단톡방에서 근무표 사진을 비교할 필요 없이, 동기들과 겹치는 오프(Off)를 자동으로 탐색합니다.',
     },
     {
-      icon: '💊',
-      title: '점적 약물 계산 실수에 대한 부담',
-      desc: 'Dopamine, Heparin 등 긴박한 투약 상황에서 환자 체중 기준 mL/hr와 gtt/min을 1초 만에 환산합니다.',
+      icon: '📚',
+      title: '바쁜 근무 중 공부할 시간 부족',
+      desc: 'K-ACLS, 수혈 간호, 전해질 이상 징후 등 핵심 간호 지식을 짧은 카드로 빠르게 복습합니다.',
     },
     {
       icon: '💬',

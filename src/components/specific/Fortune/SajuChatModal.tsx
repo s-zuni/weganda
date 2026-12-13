@@ -51,7 +51,8 @@ export const SajuChatModal: React.FC<SajuChatModalProps> = ({
   const keyboardOffset = useKeyboardOffset(Platform.OS === 'ios' ? 10 : 0);
   const insets = useSafeAreaInsets();
   const { messages, isThinking, startChatForTopic, askAboutTopic } = useFortuneChatStore();
-  const { isPremium, dailyFortuneChatCount, incrementDailyFortuneChatCount, hasAiDataConsent, setAiDataConsent } = useUserStore();
+  const { isPremium, dailyFortuneChatCount, incrementDailyFortuneChatCount, setAiDataConsent } = useUserStore();
+  const hasAiDataConsent = useUserStore((s) => s.aiDataConsents.saju === true);
   const [inputText, setInputText] = useState('');
   const [paywallVisible, setPaywallVisible] = useState(false);
   const [membershipVisible, setMembershipVisible] = useState(false);
@@ -205,9 +206,9 @@ export const SajuChatModal: React.FC<SajuChatModalProps> = ({
 
         <AiDataConsentModal
           visible={aiConsentVisible}
-          featureName="AI 워크스타일 상담"
+          feature="saju"
           onAccept={() => {
-            setAiDataConsent(true);
+            setAiDataConsent('saju', true);
             setAiConsentVisible(false);
             if (pendingQuestion) {
               executeSend(pendingQuestion);

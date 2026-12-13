@@ -20,11 +20,11 @@ import { OFFICIAL_MEDICAL_CITATIONS, MEDICAL_DISCLAIMER_TEXT } from '../../const
 
 // 분리된 서브 컴포넌트 및 모달
 import {
-  DrugCalculatorModal,
+  UnitConversionModal,
   StudyDetailModal,
   AskAiModal,
   StudyAiSearchBar,
-  StudyDrugCalcBanner,
+  StudyUnitConversionBanner,
   StudyCategoryTabs,
   StudyFeaturedCard,
   StudyGuideCard,
@@ -43,7 +43,7 @@ export const StudyScreen: React.FC = () => {
   const [searchText, setSearchText] = useState('');
 
   // 모달 제어 상태
-  const [calcModalVisible, setCalcModalVisible] = useState(false);
+  const [unitModalVisible, setUnitModalVisible] = useState(false);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [selectedGuide, setSelectedGuide] = useState<StudyGuideItem | null>(null);
   const [aiModalVisible, setAiModalVisible] = useState(false);
@@ -63,7 +63,7 @@ export const StudyScreen: React.FC = () => {
     if (selectedCategory === '북마크 보관함') {
       if (!guide.isBookmarked) return false;
     } else if (selectedCategory === '기초 단위/이론') {
-      if (guide.category !== '약물계산/투약' && (guide.category as string) !== '약물 계산') return false;
+      if (guide.category !== '기초 단위/이론' && (guide.category as string) !== '약물 계산') return false;
     } else if (selectedCategory === '응급/ACLS') {
       if (guide.category !== '응급/ACLS' && (guide.category as string) !== '응급 간호') return false;
     } else if (selectedCategory === '간호술기') {
@@ -114,7 +114,7 @@ export const StudyScreen: React.FC = () => {
         />
 
         {/* 임상 도구: 약물 gtt 계산기 퀵 진입 카드 */}
-        <StudyDrugCalcBanner onPress={() => setCalcModalVisible(true)} />
+        <StudyUnitConversionBanner onPress={() => setUnitModalVisible(true)} />
 
         {/* 검색 바 */}
         <View style={styles.searchRow}>
@@ -208,9 +208,9 @@ export const StudyScreen: React.FC = () => {
       </ScrollView>
 
       {/* 3대 서브 모달들 */}
-      <DrugCalculatorModal
-        visible={calcModalVisible}
-        onClose={() => setCalcModalVisible(false)}
+      <UnitConversionModal
+        visible={unitModalVisible}
+        onClose={() => setUnitModalVisible(false)}
       />
 
       <StudyDetailModal

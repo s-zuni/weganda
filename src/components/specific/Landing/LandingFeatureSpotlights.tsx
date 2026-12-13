@@ -127,7 +127,7 @@ export const LandingFeatureSpotlights: React.FC = () => {
               바쁜 병동의 든든한 임상 파트너
             </Text>
             <Text style={[styles.duoSectionSub, isMobile && styles.duoSectionSubMobile]}>
-              선배 눈치 볼 필요 없는 24시간 실시간 AI 답변과 1초 만에 끝나는 점적 약물 계산기
+              선배 눈치 볼 필요 없는 24시간 실시간 AI 답변과 핵심 간호 학습 노트
             </Text>
           </View>
 
@@ -142,7 +142,7 @@ export const LandingFeatureSpotlights: React.FC = () => {
                   선배 눈치 보지 않는{'\n'}24시간 임상 질의응답
                 </Text>
                 <Text style={styles.duoCardDesc}>
-                  투약 프로토콜·의학 약어·검사 수치 의미·환자 처치법을 언제든 편하게 물어보세요.
+                  간호 술기·의학 약어·검사 수치 의미·소통 고민을 언제든 편하게 물어보세요.
                 </Text>
               </View>
               <View style={styles.duoMockupWrap}>
@@ -154,17 +154,17 @@ export const LandingFeatureSpotlights: React.FC = () => {
               </View>
             </View>
 
-            {/* Card Right: 04. 약물 계산기 */}
+            {/* Card Right: 04. 간호 학습 노트 */}
             <View style={[styles.duoCard, isMobile && styles.duoCardMobile]}>
               <View style={styles.duoCardHeader}>
                 <View style={styles.cardTag}>
-                  <Text style={styles.cardTagText}>04. 임상 실무 & 약물 계산기</Text>
+                  <Text style={styles.cardTagText}>04. 간호 학습 노트</Text>
                 </View>
                 <Text style={styles.duoCardHeadline}>
-                  투약 전 헷갈릴 때,{'\n'}1초 만에 확인하는 안심 계산기
+                  헷갈리는 간호 지식,{'\n'}카드 한 장으로 빠르게 복습
                 </Text>
                 <Text style={styles.duoCardDesc}>
-                  Dopamine, Heparin 등 고위험 약물 주입 속도(cc/hr)와 gtt/min을 환자 체중 기준 자동 환산합니다.
+                  K-ACLS, 수혈 간호, 전해질 이상 징후 등 핵심 내용을 공식 지침 출처와 함께 정리했어요.
                 </Text>
               </View>
               <View style={styles.duoMockupWrap}>
