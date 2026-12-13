@@ -47,6 +47,8 @@ const removeLinkOnly = (link) => {
   return !existsSync(link);
 };
 
+const readAppConfig = () => JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo;
+
 const readAndroidVersion = () => {
   const gradle = readFileSync(join(root, 'android', 'app', 'build.gradle'), 'utf8');
   const code = gradle.match(/^\s*versionCode\s+(\d+)/m);
@@ -57,6 +59,7 @@ const readAndroidVersion = () => {
 
 const main = async () => {
   const { versionCode, versionName } = readAndroidVersion();
+  const expo = readAppConfig();
   const outFile = join(outDir, `weganda-${versionName}-${versionCode}.aab`);
   if (existsSync(outFile)) {
     fail(`이미 존재합니다: ${outFile}\n(같은 versionCode 는 Play 에 다시 올릴 수 없으니 android/app/build.gradle 의 versionCode 를 올린 뒤 커밋하세요.)`);
@@ -91,6 +94,7 @@ const main = async () => {
     }
     const b = builds?.[0];
     if (!b || b.status !== 'FINISHED') fail(`빌드가 정상 종료되지 않았습니다 (status: ${b?.status}). ${b?.buildDetailsPageUrl ?? ''}`);
+    const detailsUrl = b.buildDetailsPageUrl ?? `https://expo.dev/accounts/${expo.owner}/projects/${expo.slug}/builds/${b.id}`;
     const url = b.artifacts?.buildUrl;
     if (!url) fail(`AAB 다운로드 URL 이 없습니다. ${b.buildDetailsPageUrl ?? ''}`);
 
@@ -103,9 +107,9 @@ const main = async () => {
     writeFileSync(outFile, buf);
     writeFileSync(
       outFile.replace(/\.aab$/, '.json'),
-      JSON.stringify({ versionName, versionCode, buildId: b.id, buildDetailsPageUrl: b.buildDetailsPageUrl, createdAt: b.createdAt, gitCommit: b.gitCommitHash }, null, 2),
+      JSON.stringify({ versionName, versionCode, buildId: b.id, buildDetailsPageUrl: detailsUrl, createdAt: b.createdAt, gitCommit: b.gitCommitHash }, null, 2),
     );
-    console.log(`\n✅ 저장 완료: ${outFile}  (${(buf.length / 1024 / 1024).toFixed(1)} MB)\n   빌드 상세: ${b.buildDetailsPageUrl}`);
+    console.log(`\n✅ 저장 완료: ${outFile}  (${(buf.length / 1024 / 1024).toFixed(1)} MB)\n   빌드 상세: ${detailsUrl}`);
   } finally {
     if (added) {
       // 반드시 링크를 먼저 끊는다. 링크가 남은 채 worktree 를 지우면 원본 node_modules 가 삭제될 수 있다.
