@@ -73,6 +73,9 @@ check-*.mjs
 *.tiff
 *.avif
 !src/assets/**
+# Android 네이티브 리소스(런처 아이콘·스플래시 로고)는 빌드에 필수 — 위 이미지 제외 규칙에서 예외
+!android/app/src/main/res/**
+!android/app/src/main/assets/**
 
 # 📦 패키지 및 아카이브 파일 (zip, tgz, tar, apk, aab, ipa 등 패키지파일 ignore)
 *.zip
