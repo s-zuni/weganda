@@ -1,0 +1,115 @@
+# EAS Build 아카이브 제외 규칙 (.easignore가 있으면 EAS는 .gitignore 대신 이 파일을 사용한다)
+# .gitignore 와 동일하되 `android/` 만 제외하지 않는다.
+# 이 프로젝트의 android/ 는 git 에 추적되는 네이티브(bare) 프로젝트인데, .gitignore 의 `android/` 규칙이 아카이브에도 적용되어
+# 빌드 서버에 android/gradlew 가 없어 FIX_GRADLEW 단계가 ENOENT 로 실패했다. (android 내부의 빌드 산출물은 android/.gitignore 가 계속 제외한다)
+
+# dependencies
+node_modules/
+.pnpm-store/
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# Native
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+ios/
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+pnpm-debug.log*
+
+# macOS / OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+*.pem
+
+# 🔒 보안 — 환경변수 파일 (절대 커밋 금지)
+.env
+.env.local
+.env.production
+.env.*.local
+
+# TypeScript
+*.tsbuildinfo
+
+# IDE
+.vscode/
+.idea/
+
+# Scratch / Temp
+scratch/
+test-*.mjs
+check-*.mjs
+*.tmp
+*.log
+
+# 🖼️ 이미지 및 미디어 파일 (png, jpg, webp, svg 등 사진파일 ignore)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg
+*.ico
+*.bmp
+*.tiff
+*.avif
+!src/assets/**
+
+# 📦 패키지 및 아카이브 파일 (zip, tgz, tar, apk, aab, ipa 등 패키지파일 ignore)
+*.zip
+*.tgz
+*.tar.gz
+*.tar
+*.gz
+*.rar
+*.7z
+*.apk
+*.aab
+*.ipa
+*.dmg
+*.pkg
+*.deb
+*.rpm
+
+# marketing_automation 런타임 산출물
+marketing_automation/state.db
+marketing_automation/assets/temp/
+
+# 마케팅 자동화 브랜드 로고는 배포에 필요하므로 예외로 추적
+!marketing_automation/assets/logo/*.png
+
+# Python 컴파일 캐시
+__pycache__/
+*.pyc
+
+# 출근 브리핑(morning-shift) 산출물 — 운영 로그 요약이 들어가므로 커밋하지 않음
+reports/
+
+# Android AAB 자동 저장 폴더 (npm run build:aab 산출물)
+builds/
+
+# android 내부 로컬 빌드 산출물 (직접 eas build 를 돌릴 때 대용량 업로드 방지)
+android/build/
+android/.gradle/
+android/local.properties
+android/app/build/
+android/app/release/
