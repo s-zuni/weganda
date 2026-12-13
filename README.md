@@ -50,7 +50,7 @@
 ```mermaid
 flowchart LR
     A["1. 쉬운 듀티 등록<br/>(원터치/OCR 빠른 입력)"] --> B["2. 동료 연계 & 매칭<br/>(동반 Off 및 듀티 궁합 확인)"]
-    B --> C["3. 데일리 임상 케어<br/>(AI 맞춤 운세 & 약물 계산기)"]
+    B --> C["3. 데일리 임상 케어<br/>(AI 맞춤 운세 & 임상 학습)"]
     C --> D["4. 익명 지지 & 소통<br/>(병동/연차별 커뮤니티 공유)"]
     D --> E["5. 프리미엄 가치 체감<br/>(수당 예측기 & 번아웃 밸런스)"]
     E --> A
@@ -232,7 +232,7 @@ flowchart TD
 | <img src="./src/assets/images/landing/screen_home.png" width="250" alt="Home Screen" /> | <img src="./src/assets/images/landing/screen_friends.png" width="250" alt="Friends Shift Matching" /> | <img src="./src/assets/images/landing/screen_fortune.png" width="250" alt="AI Fortune Screen" /> |
 | D/E/N/O 명료한 토스 스타일 캘린더 | 동기와의 겹치는 휴무일 자동 대조 | D/E/N 맞춤 임상 운세 & 행동 가이드 |
 
-| 4. 임상 실무 & 약물 계산기 | 5. 간호사 전용 익명 커뮤니티 | 6. weganda+ 프리미엄 멤버십 |
+| 4. 임상 실무 & 단위 환산 | 5. 간호사 전용 익명 커뮤니티 | 6. weganda+ 프리미엄 멤버십 |
 | :---: | :---: | :---: |
 | <img src="./src/assets/images/landing/screen_study.png" width="250" alt="Study & Drug Calculator" /> | <img src="./src/assets/images/landing/screen_community.png" width="250" alt="Community Screen" /> | <img src="./export-figma/10_membership_screen_edit.png" width="250" alt="Membership Paywall" /> |
 | gtt/min, cc/hr 즉시 계산 & Ask AI | 병동/연차별 익명 고민 나눔 및 정보 공유 | 수당 예측기 & 번아웃 위험도 구독 |
