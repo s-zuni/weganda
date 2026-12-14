@@ -25,8 +25,8 @@ Consent can be withdrawn at any time.
 
 How to see it:
 1. Sign in with the demo account (Settings > provided in the review credentials).
-2. Home > Ask AI (or Fortune / Saju chat / schedule photo import): the consent screen appears on first use of each feature.
-3. My Page > "AI data transfer consent": per-feature switches. Turning a switch off withdraws consent immediately.
+2. Study tab > Ask AI (also the AI workstyle report / chat and the schedule photo import (OCR)): the consent screen appears the first time each feature is used.
+3. My Page > "AI 데이터 전송 동의 관리" (AI data transfer consent management): per-feature switches. Turning a switch off withdraws consent immediately.
 Privacy policy: https://www.weganda.kr/privacy (section on third-party AI processing).
 ```
 
